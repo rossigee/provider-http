@@ -274,3 +274,29 @@ func Test_DisposableRequest_SetRequestResourceStatus(t *testing.T) {
 		})
 	}
 }
+
+func TestSetHeadersRedactsSensitive(t *testing.T) {
+	cr := &v1beta1_request.Request{}
+	rr := RequestResource{
+		Resource: cr,
+		HttpResponse: httpClient.HttpResponse{
+			Headers: map[string][]string{
+				"Content-Type":        {"application/json"},
+				"Set-Cookie":          {"sid=secret"},
+				"Authorization":       {"Bearer tok"},
+				"Proxy-Authorization": {"Basic x"},
+				"WWW-Authenticate":    {"Bearer"},
+			},
+		},
+	}
+	rr.SetHeaders()()
+	got := cr.Status.Response.Headers
+	if _, ok := got["Content-Type"]; !ok {
+		t.Fatalf("Content-Type was dropped: %v", got)
+	}
+	for _, k := range []string{"Set-Cookie", "Authorization", "Proxy-Authorization", "WWW-Authenticate"} {
+		if _, ok := got[k]; ok {
+			t.Errorf("sensitive header %q was persisted: %v", k, got)
+		}
+	}
+}

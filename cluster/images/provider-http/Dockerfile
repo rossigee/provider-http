@@ -15,4 +15,4 @@ ARG TARGETARCH
 COPY bin/$TARGETOS\_$TARGETARCH/provider /usr/local/bin/crossplane-http-provider
 
 USER 65532
-ENTRYPOINT ["crossplane-http-provider"]
+ENTRYPOINT ["/usr/local/bin/crossplane-http-provider"]

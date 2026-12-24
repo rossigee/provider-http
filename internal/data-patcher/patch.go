@@ -77,6 +77,15 @@ func copyHeaders(headers map[string][]string) map[string][]string {
 
 // patchResponseDataToSecret patches response data into a Kubernetes secret.
 func patchResponseDataToSecret(ctx context.Context, localKube client.Client, logger logging.Logger, data *httpClient.HttpResponse, owner metav1.Object, secretConfig common.SecretInjectionConfig) error {
+	// The target secret must live in the same namespace as the owning managed
+	// resource; allowing an arbitrary namespace lets a namespaced user
+	// create or overwrite secrets in other namespaces.
+	if owner != nil && secretConfig.SecretRef.Namespace != "" && secretConfig.SecretRef.Namespace != owner.GetNamespace() {
+		return errors.New("secretRef.namespace must match the owning resource's namespace")
+	}
+	if owner != nil && secretConfig.SecretRef.Namespace == "" {
+		secretConfig.SecretRef.Namespace = owner.GetNamespace()
+	}
 	secret, err := kubehandler.GetOrCreateSecret(ctx, localKube, secretConfig.SecretRef.Name, secretConfig.SecretRef.Namespace, owner)
 	if err != nil {
 		return err

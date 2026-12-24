@@ -17,9 +17,20 @@ limitations under the License.
 package disposablerequest
 
 import (
+	"context"
 	"testing"
+
+	"github.com/crossplane/crossplane-runtime/v2/pkg/logging"
+	"github.com/rossigee/provider-http/apis/disposablerequest/v1beta1"
 )
 
-func TestDisposablerequest(t *testing.T) {
-	t.Skipf("Test implementation pending")
+func TestConnectNilProviderConfig(t *testing.T) {
+	c := &connector{logger: logging.NewNopLogger()}
+	_, err := c.Connect(context.Background(), &v1beta1.DisposableRequest{})
+	if err == nil {
+		t.Fatal("expected error when ProviderConfigReference is nil")
+	}
+	if err.Error() != errNoProviderConfig {
+		t.Fatalf("got %q, want %q", err.Error(), errNoProviderConfig)
+	}
 }

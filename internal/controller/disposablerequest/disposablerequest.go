@@ -60,6 +60,7 @@ const (
 	errGetLatestVersion                  = "failed to get the latest version of the resource"
 	errResponseFormat                    = "Response does not match the expected format, retries limit "
 	errExtractCredentials                = "cannot extract credentials"
+	errNoProviderConfig                  = "no providerConfig specified"
 )
 
 // Setup adds a controller that reconciles DisposableRequest managed resources.
@@ -108,7 +109,11 @@ func (c *connector) Connect(ctx context.Context, mg resource.Managed) (managed.E
 	l := c.logger.WithValues("disposableRequest", cr.Name)
 
 	pc := &apisv1beta1.ProviderConfig{}
-	n := types.NamespacedName{Name: cr.GetProviderConfigReference().Name}
+	pcRef := cr.GetProviderConfigReference()
+	if pcRef == nil {
+		return nil, errors.New(errNoProviderConfig)
+	}
+	n := types.NamespacedName{Name: pcRef.Name}
 	if err := c.kube.Get(ctx, n, pc); err != nil {
 		return nil, errors.Wrap(err, errProviderNotRetrieved)
 	}

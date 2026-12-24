@@ -45,6 +45,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	"sigs.k8s.io/controller-runtime/pkg/metrics"
 	metricserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
+	"sigs.k8s.io/controller-runtime/pkg/webhook"
 )
 
 func main() {
@@ -104,13 +105,16 @@ func main() {
 		// alleviate this.
 		Scheme:                     s,
 		LeaderElection:             *leaderElection,
-		LeaderElectionID:           "crossplane-leader-election-cp-provider-template",
+		LeaderElectionID:           "crossplane-leader-election-provider-http",
 		LeaderElectionResourceLock: resourcelock.LeasesResourceLock,
 		LeaseDuration:              func() *time.Duration { d := 60 * time.Second; return &d }(),
 		RenewDeadline:              func() *time.Duration { d := 50 * time.Second; return &d }(),
 		Metrics: metricserver.Options{
 			BindAddress: *metricsBindAddress,
 		},
+		WebhookServer: webhook.NewServer(webhook.Options{
+			CertDir: os.Getenv("WEBHOOK_TLS_CERT_DIR"),
+		}),
 	})
 	kingpin.FatalIfError(err, "Cannot create controller manager")
 
