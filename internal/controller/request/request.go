@@ -57,6 +57,7 @@ const (
 	errPatchDataToSecret            = "Warning, couldn't patch data from request to secret %s:%s:%s, error: %s"
 	errGetLatestVersion             = "failed to get the latest version of the resource"
 	errExtractCredentials           = "cannot extract credentials"
+	errNoProviderConfig             = "no providerConfig specified"
 )
 
 // Setup adds a controller that reconciles Request managed resources.
@@ -106,7 +107,11 @@ func (c *connector) Connect(ctx context.Context, mg resource.Managed) (managed.E
 	l := c.logger.WithValues("request", cr.Name)
 
 	pc := &apisv1beta1.ProviderConfig{}
-	n := types.NamespacedName{Name: cr.GetProviderConfigReference().Name}
+	pcRef := cr.GetProviderConfigReference()
+	if pcRef == nil {
+		return nil, errors.New(errNoProviderConfig)
+	}
+	n := types.NamespacedName{Name: pcRef.Name}
 	if err := c.kube.Get(ctx, n, pc); err != nil {
 		return nil, errors.Wrap(err, errProviderNotRetrieved)
 	}

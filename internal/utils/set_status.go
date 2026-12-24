@@ -2,6 +2,7 @@ package utils
 
 import (
 	"context"
+	"strings"
 
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
@@ -34,11 +35,27 @@ func (rr *RequestResource) SetStatusCode() SetRequestStatusFunc {
 	}
 }
 
+// sensitiveResponseHeaders are response headers that must not be persisted
+// into the managed resource status.
+var sensitiveResponseHeaders = map[string]bool{
+	"set-cookie":          true,
+	"authorization":       true,
+	"proxy-authorization": true,
+	"www-authenticate":    true,
+}
+
 func (rr *RequestResource) SetHeaders() SetRequestStatusFunc {
 	return func() {
 		if resp, ok := rr.Resource.(ResponseSetter); ok {
 			if rr.HttpResponse.Headers != nil {
-				resp.SetHeaders(rr.HttpResponse.Headers)
+				filtered := make(map[string][]string, len(rr.HttpResponse.Headers))
+				for k, v := range rr.HttpResponse.Headers {
+					if sensitiveResponseHeaders[strings.ToLower(k)] {
+						continue
+					}
+					filtered[k] = v
+				}
+				resp.SetHeaders(filtered)
 			}
 		}
 	}

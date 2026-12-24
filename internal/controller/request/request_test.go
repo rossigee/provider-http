@@ -17,9 +17,20 @@ limitations under the License.
 package request
 
 import (
+	"context"
 	"testing"
+
+	"github.com/crossplane/crossplane-runtime/v2/pkg/logging"
+	"github.com/rossigee/provider-http/apis/request/v1beta1"
 )
 
-func TestRequest(t *testing.T) {
-	t.Skipf("Test implementation pending")
+func TestConnectNilProviderConfig(t *testing.T) {
+	c := &connector{logger: logging.NewNopLogger()}
+	_, err := c.Connect(context.Background(), &v1beta1.Request{})
+	if err == nil {
+		t.Fatal("expected error when ProviderConfigReference is nil")
+	}
+	if err.Error() != errNoProviderConfig {
+		t.Fatalf("got %q, want %q", err.Error(), errNoProviderConfig)
+	}
 }

@@ -8,7 +8,11 @@ import (
 	"github.com/crossplane/crossplane-runtime/v2/pkg/test"
 	"github.com/google/go-cmp/cmp"
 	"github.com/pkg/errors"
+	"github.com/rossigee/provider-http/apis/common"
+	"github.com/rossigee/provider-http/apis/request/v1beta1"
+	httpClient "github.com/rossigee/provider-http/internal/clients/http"
 	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 )
 
@@ -193,5 +197,18 @@ func TestPatchSecretsIntoHeaders(t *testing.T) {
 				t.Errorf("isUpToDate(...): -want result, +got result: %s", diff)
 			}
 		})
+	}
+}
+
+func TestPatchResponseDataToSecretRejectsCrossNamespace(t *testing.T) {
+	owner := &v1beta1.Request{ObjectMeta: metav1.ObjectMeta{Namespace: "app"}}
+	err := patchResponseDataToSecret(context.Background(), nil, logging.NewNopLogger(), &httpClient.HttpResponse{}, owner, common.SecretInjectionConfig{
+		SecretRef: common.SecretRef{Name: "s", Namespace: "other"},
+	})
+	if err == nil {
+		t.Fatal("expected error when secretRef.namespace differs from the owner")
+	}
+	if err.Error() != "secretRef.namespace must match the owning resource's namespace" {
+		t.Fatalf("got %q", err.Error())
 	}
 }
